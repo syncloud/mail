@@ -15,6 +15,7 @@ func main() {
 	body := flag.String("body", "", "message body")
 	repeat := flag.Int("repeat", 1, "how many lines the body is repeated to")
 	proxy := flag.String("proxy", "", "client address sent in a PROXY v2 header before the greeting")
+	starttls := flag.Bool("starttls", false, "upgrade to tls before delivering")
 	var headers []string
 	flag.Func("header", "extra header line, repeatable", func(value string) error {
 		headers = append(headers, value)
@@ -33,6 +34,14 @@ func main() {
 		os.Exit(1)
 	}
 	defer session.Close()
+
+	if *starttls {
+		if err := session.StartTls(); err != nil {
+			fmt.Print(session.Transcript())
+			fmt.Fprintf(os.Stderr, "starttls failed: %v\n", err)
+			os.Exit(1)
+		}
+	}
 
 	text := *body
 	if *repeat > 1 {

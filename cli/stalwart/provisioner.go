@@ -150,7 +150,7 @@ func (p *Provisioner) listeners(accountId string, settings Settings) error {
 		{Name: "pop3s", Bind: bind("[::]:995"), Protocol: "pop3", UseTls: true, ImplicitTls: true, ProxyTrust: networks()},
 		{Name: "sieve", Bind: bind("[::]:4190"), Protocol: "manageSieve", UseTls: true, ProxyTrust: networks()},
 		{Name: "http", Bind: bind(unixBind(settings.HttpSocket, HttpPort)), Protocol: "http", ProxyTrust: networks()},
-		{Name: "tunnel", Bind: bind(unixBind(settings.TunnelSocket, SmtpPort)), Protocol: "smtp", ProxyTrust: networks(TunnelProxy)},
+		{Name: "tunnel", Bind: bind(unixBind(settings.TunnelSocket, SmtpPort)), Protocol: "smtp", UseTls: true, ProxyTrust: networks(TunnelProxy)},
 	}
 	current, err := List[NetworkListener](p.client, accountId, "x:NetworkListener")
 	if err != nil {

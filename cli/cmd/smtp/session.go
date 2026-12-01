@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"crypto/tls"
 	"fmt"
 	"io"
 	"net"
@@ -78,6 +79,23 @@ func (s *Session) reply() error {
 			return nil
 		}
 	}
+}
+
+func (s *Session) StartTls() error {
+	if err := s.Send("EHLO smtp.test"); err != nil {
+		return err
+	}
+	if err := s.Send("STARTTLS"); err != nil {
+		return err
+	}
+	secure := tls.Client(s.connection, &tls.Config{InsecureSkipVerify: true})
+	if err := secure.Handshake(); err != nil {
+		return err
+	}
+	s.connection = secure
+	s.reader = bufio.NewReader(secure)
+	s.transcript.WriteString("* " + tls.VersionName(secure.ConnectionState().Version) + "\n")
+	return nil
 }
 
 func (s *Session) Deliver(from string, recipient string, subject string, body string, headers []string) error {
