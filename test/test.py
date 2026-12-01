@@ -309,8 +309,10 @@ def smtp(device, device_host):
     return SMTP_TOOL
 
 
-def tunnel_smtp(device, sender, recipient, subject='', body='', proxy=''):
+def tunnel_smtp(device, sender, recipient, subject='', body='', proxy='', starttls=False):
     command = "{0} -socket {1} -from '{2}' -rcpt '{3}'".format(SMTP_TOOL, TUNNEL_SOCKET, sender, recipient)
+    if starttls:
+        command += " -starttls"
     if subject:
         command += " -subject '{0}' -body '{1}'".format(subject, body)
     if proxy:
@@ -335,6 +337,24 @@ def test_tunnel_takes_the_proxied_client_address(app_domain, device_user, device
 def test_tunnel_does_not_sign_incoming_mail(app_domain, domain, device_user, device_password):
     message = delivered(app_domain, device_user, device_password, 'tunnel-delivery')
     assert 'd={0}'.format(domain) not in message, message[:3000]
+
+
+def test_tunnel_delivers_over_starttls(smtp, device, domain, device_user, app_domain, device_password):
+    out = tunnel_smtp(device, 'outside@example.com', '{0}@{1}'.format(device_user, domain),
+                      subject='tunnel-starttls', body='through the tunnel over tls', proxy='192.0.2.80', starttls=True)
+    assert '* TLS' in out, out
+    assert 'queued' in out.lower(), out
+    message = retry_func(lambda: delivered(app_domain, device_user, device_password, 'tunnel-starttls'),
+                         message='tunnel starttls delivery', retries=20, sleep=3)
+    headers = message.split('\r\n\r\n')[0]
+    assert 'with ESMTPS' in headers, headers
+    assert 'RCVD_NO_TLS_LAST' not in headers, headers
+
+
+def test_tunnel_cleartext_is_recorded_as_such(app_domain, device_user, device_password):
+    message = delivered(app_domain, device_user, device_password, 'tunnel-delivery')
+    headers = message.split('\r\n\r\n')[0]
+    assert 'with ESMTP ' in headers or 'with ESMTP;' in headers, headers
 
 
 def test_tunnel_refuses_to_relay_elsewhere(smtp, device):
