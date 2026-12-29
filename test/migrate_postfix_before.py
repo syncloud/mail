@@ -46,6 +46,7 @@ def test_start(module_setup, app, device_host, domain, device):
 
 def test_install_postfix_release(device):
     device.run_ssh('snap remove mail')
+    device.run_ssh('test -e /etc/timezone || echo Etc/UTC > /etc/timezone')
     device.run_ssh('snap install mail --revision={0}'.format(POSTFIX_REVISION), retries=3)
     assert 'dovecot' in device.run_ssh('snap services mail')
 
