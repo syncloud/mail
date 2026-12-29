@@ -113,6 +113,9 @@ func (i *Installer) AccessChange() error {
 	if err := i.oidc.Register(); err != nil {
 		return err
 	}
+	if err := i.publishDkimKey(variables.DeviceDomainName); err != nil {
+		return err
+	}
 	if err := linux.Chown(path.Join(i.dataDir, "bulwark"), UserName); err != nil {
 		return err
 	}
@@ -207,11 +210,7 @@ func (i *Installer) setup() error {
 	if err := i.bulwarkPolicy().Ensure(variables.AppDomainName); err != nil {
 		return err
 	}
-	_, publicKey, err := i.dkim.Ensure(variables.DeviceDomainName)
-	if err != nil {
-		return err
-	}
-	if err := i.platformClient.SetDkimKey(publicKey); err != nil {
+	if err := i.publishDkimKey(variables.DeviceDomainName); err != nil {
 		return err
 	}
 	if err := linux.Chown(i.dataDir, UserName); err != nil {
@@ -224,6 +223,17 @@ func (i *Installer) setup() error {
 		return err
 	}
 	return i.provision()
+}
+
+func (i *Installer) publishDkimKey(domain string) error {
+	file, publicKey, err := i.dkim.Ensure(domain)
+	if err != nil {
+		return err
+	}
+	if err := i.platformClient.SetDkimKey(publicKey); err != nil {
+		return err
+	}
+	return linux.Chown(path.Dir(file), UserName)
 }
 
 func (i *Installer) provision() error {
