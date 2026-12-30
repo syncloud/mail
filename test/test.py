@@ -237,6 +237,15 @@ def test_access_change(device):
     device.run_ssh('snap run mail.access-change > {0}/access-change.hook.log'.format(TMP_DIR))
 
 
+def test_access_change_to_a_new_domain_publishes_a_readable_dkim_key(device):
+    platform_key = 'curl -s --unix-socket /var/snap/platform/common/api.socket http://localhost/config/get_dkim_key'
+    before = device.run_ssh(platform_key)
+    device.run_ssh('rm /var/snap/mail/current/dkim/*.private')
+    device.run_ssh('snap run mail.access-change > {0}/access-change.new-domain.hook.log 2>&1'.format(TMP_DIR))
+    assert device.run_ssh('stat -c %U /var/snap/mail/current/dkim/*.private') == 'mail'
+    assert device.run_ssh(platform_key) != before
+
+
 def test_storage_change(device):
     device.run_ssh('snap run mail.storage-change > {0}/storage-change.hook.log'.format(TMP_DIR))
 
